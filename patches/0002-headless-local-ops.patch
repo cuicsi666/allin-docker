@@ -1,0 +1,46 @@
+--- a/src/java/com/gaeul/allin/GatewayServer.java
++++ b/src/java/com/gaeul/allin/GatewayServer.java
+@@ -624,7 +624,7 @@
+         persistConfigStrict(copy); return id;
+     }
+     private Response accountOperation(IHTTPSession session,String uri,String method,String raw) throws Exception {
+-        if(!isLocalRequest(session)) return errorResponse(403,"Loopback only");
++        if(!isLocalOrManagement(session)) return errorResponse(403,"Loopback only");
+         if(!"POST".equals(method)) return errorResponse(405,"POST required");
+         JSONObject req; try { req=new JSONObject(raw); } catch(Exception bad) { return errorResponse(400,"Invalid JSON"); }
+         String action=uri.substring("/api/account-ops/".length());
+@@ -3776,7 +3776,7 @@
+ 
+     private Response billingResponse(IHTTPSession session) throws Exception {
+         if(session.getMethod()!=Method.GET) return errorResponse(405,"GET required");
+-        if(!isLocalRequest(session)) return errorResponse(403,"Loopback only");
++        if(!isLocalOrManagement(session)) return errorResponse(403,"Loopback only");
+         List<String> values=session.getParameters().get("provider");
+         if(values==null || values.size()!=1) return errorResponse(400,"Provider required");
+         String id=values.get(0); JSONObject snapshot;
+@@ -5568,6 +5568,16 @@
+         return setup != null && setup.optBoolean("done", false);
+     }
+ 
++    /**
++     * 容器部署没有「本机」这个概念：面板经 Nginx 反代进来，远端地址永远是 docker 网关 IP，
++     * 上游那些「只准手机本机操作」的守卫（短信登录、账号入池、额度查询）会全部 403。
++     * 这里放宽为「本机 或 持有管理凭据」——/api/* 本来就已经强制管理凭据，所以安全边界不变。
++     */
++    private static boolean isLocalOrManagement(IHTTPSession session) {
++        return session != null && (isLocalRequest(session)
++                || GatewayAccessPolicy.managementCredential(session.getHeaders()));
++    }
++
+     private static boolean isLocalRequest(IHTTPSession session) {
+         try {
+             String ip = session.getRemoteIpAddress();
+@@ -8611,7 +8621,7 @@
+ 
+             if("/api/auth/raccoon/oauth-add".equals(uri)) {
+                 if(!"POST".equalsIgnoreCase(method)) return errorResponse(405,"POST required");
+-                if(!isLocalRequest(session)) return errorResponse(403,"Loopback only");
++                if(!isLocalOrManagement(session)) return errorResponse(403,"Loopback only");
+                 try { return jsonResponse(addRaccoonOAuthAccount(new JSONObject(rawBody))); }
+                 catch(IllegalArgumentException invalid) { return errorResponse(400,"Invalid Raccoon OAuth account"); }
+                 catch(Exception failure) { return errorResponse(409,"Raccoon account changed or could not be saved"); }

@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f8fa">
+<title>小浣熊控制台</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+:root{
+  --bg:#f7f8fa;--sf:#fff;--sf2:#f2f4f7;--sf3:#e9edf2;
+  --bd:#e3e8ef;--bd2:#eef1f5;
+  --tx:#111827;--tx2:#4b5563;--tx3:#9ca3af;
+  --ok:#059669;--okbg:#ecfdf5;--okbd:#a7f3d0;
+  --wn:#d97706;--wnbg:#fffbeb;--wnbd:#fde68a;
+  --er:#dc2626;--erbg:#fef2f2;--erbd:#fecaca;
+  --in:#2563eb;--inbg:#eff6ff;--inbd:#bfdbfe;
+  --pu:#7c3aed;--pubg:#f5f3ff;
+  --sh:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --sh2:0 4px 12px rgba(16,24,40,.08);
+  --r:14px;
+}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--tx);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Helvetica Neue",sans-serif;
+  padding-bottom:env(safe-area-inset-bottom)}
+.mono{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+  font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* ── 顶栏 ── */
+.top{position:sticky;top:0;z-index:50;background:rgba(247,248,250,.88);
+  backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--bd)}
+.topin{max-width:1180px;margin:0 auto;padding:10px 14px;
+  display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:650;letter-spacing:-.2px}
+.logo{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#fb923c,#f97316);color:#fff;font-size:14px;flex:none}
+.tools{margin-left:auto;display:flex;align-items:center;gap:6px}
+.ic{width:32px;height:32px;border-radius:9px;border:1px solid var(--bd);background:var(--sf);
+  display:grid;place-items:center;cursor:pointer;color:var(--tx2);font-size:14px;
+  box-shadow:var(--sh);transition:.15s}
+.gbtn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 13px;
+  border-radius:9px;border:1px solid transparent;background:var(--grad-blue);
+  color:#fff;font-size:12.5px;font-weight:600;text-decoration:none;cursor:pointer;
+  box-shadow:0 3px 10px -3px rgba(37,99,235,.5);transition:.16s;white-space:nowrap;
+  font-family:inherit}
+.gbtn:active{transform:scale(.95)}
+.gbtn:hover{filter:brightness(1.05)}
+.ic:active{transform:scale(.94);background:var(--sf2)}
+.ic.on{border-color:var(--inbd);background:var(--inbg);color:var(--in)}
+.stamp{font-size:10.5px;color:var(--tx3);text-align:right;line-height:1.35;white-space:nowrap}
+.live{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--ok);
+  margin-right:3px;vertical-align:middle}
+.live.old{background:var(--wn)}
+
+/* ── Tab 导航 ── */
+.tabs{position:sticky;top:53px;z-index:40;background:rgba(247,248,250,.92);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--bd)}
+.tabsin{max-width:1180px;margin:0 auto;padding:0 10px;display:flex;gap:2px;
+  overflow-x:auto;scrollbar-width:none}
+.tabsin::-webkit-scrollbar{display:none}
+.tb{padding:10px 13px;font-size:13px;color:var(--tx2);cursor:pointer;white-space:nowrap;
+  border-bottom:2px solid transparent;font-weight:500;transition:.15s;position:relative}
+.tb.on{color:var(--in);border-bottom-color:var(--in);font-weight:600}
+.tb .cnt{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;
+  border-radius:8px;background:var(--sf3);color:var(--tx2);font-size:10px;line-height:15px;text-align:center}
+.tb.on .cnt{background:var(--inbg);color:var(--in)}
+.tb .dot{position:absolute;top:8px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--er)}
+
+.wrap{max-width:1180px;margin:0 auto;padding:14px}
+.pane{display:none;animation:fade .22s ease}
+.pane.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ── 通用卡片 ── */
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
+.pad{padding:14px}
+.sec{margin-bottom:14px}
+.sh{display:flex;align-items:center;gap:7px;margin-bottom:9px;padding:0 2px}
+.sh h2{font-size:12.5px;font-weight:650;color:var(--tx2);letter-spacing:.2px}
+.sh .hint{margin-left:auto;font-size:10.5px;color:var(--tx3);font-weight:400}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:860px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){.g3{grid-template-columns:repeat(2,1fr)}}
+
+/* ── 健康总览 hero ── */
+.hero{background:linear-gradient(135deg,#fff 0%,#fbfcfe 100%);
+  border:1px solid var(--bd);border-radius:18px;box-shadow:var(--sh2);
+  padding:16px;margin-bottom:14px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;
+  border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.06),transparent 70%)}
+.herorow{display:flex;align-items:center;gap:14px;position:relative}
+.ring{width:74px;height:74px;flex:none;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:grid;place-items:center;
+  font-size:21px;font-weight:700;letter-spacing:-.5px}
+.herotxt{flex:1;min-width:0}
+.herotitle{font-size:16px;font-weight:680;letter-spacing:-.2px;display:flex;align-items:center;gap:7px}
+.herosub{font-size:11.5px;color:var(--tx2);margin-top:3px;line-height:1.5}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:10.5px;padding:2.5px 8px;border-radius:20px;border:1px solid var(--bd);
+  background:var(--sf2);color:var(--tx2);white-space:nowrap}
+.chip.ok{background:var(--okbg);border-color:var(--okbd);color:var(--ok)}
+.chip.wn{background:var(--wnbg);border-color:var(--wnbd);color:var(--wn)}
+.chip.er{background:var(--erbg);border-color:var(--erbd);color:var(--er)}
+.chip.in{background:var(--inbg);border-color:var(--inbd);color:var(--in)}
+
+/* ── KPI ── */
+.kpi{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);
+  padding:12px 13px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.kpi .kl{font-size:11px;color:var(--tx3);display:flex;align-items:center;gap:4px;font-weight:500}
+.kpi .kv{font-size:25px;font-weight:700;letter-spacing:-.8px;margin:3px 0 1px;line-height:1.15}
+.kpi .km{font-size:10.5px;color:var(--tx3);line-height:1.4}
+.kpi .spark{position:absolute;right:10px;bottom:10px;opacity:.5}
+.c-ok{color:var(--ok)}.c-er{color:var(--er)}.c-wn{color:var(--wn)}
+.c-in{color:var(--in)}.c-pu{color:var(--pu)}.c-dim{color:var(--tx3)}
+
+/* ── 告警 ── */
+.alert{display:flex;gap:9px;padding:10px 12px;border-radius:11px;margin-bottom:8px;
+  border:1px solid;font-size:12px;line-height:1.5}
+.alert .ai{font-size:14px;flex:none;line-height:1.3}
+.alert .at{font-weight:600;margin-bottom:1px}
+.alert .ad{font-size:11px;opacity:.85}
+.alert.error{background:var(--erbg);border-color:var(--erbd);color:#991b1b}
+.alert.warn{background:var(--wnbg);border-color:var(--wnbd);color:#92400e}
+.alert.info{background:var(--inbg);border-color:var(--inbd);color:#1e40af}
+
+/* ── 账号卡 ── */
+.acct{background:var(--sf);border:1px solid var(--bd);border-radius:16px;
+  box-shadow:var(--sh);margin-bottom:11px;overflow:hidden;transition:.18s}
+.acct.off{opacity:.6}
+.acct.bad{border-color:var(--erbd)}
+.ahead{display:flex;align-items:center;gap:9px;padding:12px 14px;cursor:pointer;
+  background:linear-gradient(180deg,#fcfdfe,#f8fafc);border-bottom:1px solid var(--bd2)}
+.av{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;
+  font-size:14px;font-weight:700;color:#fff;letter-spacing:-.5px}
+.aname{font-size:14.5px;font-weight:650;letter-spacing:-.2px}
+.ameta{font-size:10.5px;color:var(--tx3);margin-top:1px}
+.abadges{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end;align-items:center}
+.bdg{font-size:10px;padding:2px 7px;border-radius:20px;border:1px solid var(--bd);
+  background:var(--sf2);color:var(--tx2);white-space:nowrap;font-weight:500}
+.bdg.ok{background:var(--okbg);border-color:var(--okbd);color:var(--ok)}
+.bdg.wn{background:var(--wnbg);border-color:var(--wnbd);color:var(--wn)}
+.bdg.er{background:var(--erbg);border-color:var(--erbd);color:var(--er)}
+.bdg.in{background:var(--inbg);border-color:var(--inbd);color:var(--in)}
+.bdg.off{background:var(--sf3);color:var(--tx3)}
+.caret{color:var(--tx3);font-size:11px;transition:.2s;flex:none;margin-left:2px}
+.acct.open .caret{transform:rotate(180deg)}
+.abody{padding:13px 14px;display:none}
+.acct.open .abody{display:block}
+.astrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:11px}
+@media(max-width:560px){.astrip{grid-template-columns:repeat(2,1fr)}}
+.ast{background:var(--sf2);border-radius:10px;padding:8px 10px}
+.ast .l{font-size:10px;color:var(--tx3);font-weight:500}
+.ast .v{font-size:18px;font-weight:700;letter-spacing:-.4px;margin-top:1px;line-height:1.2}
+.ast .m{font-size:9.5px;color:var(--tx3);margin-top:1px}
+.subt{font-size:11px;color:var(--tx2);font-weight:600;margin:11px 0 6px;
+  display:flex;align-items:center;gap:5px}
+.subt::before{content:'';width:2.5px;height:11px;border-radius:2px;background:var(--in)}
+.stack{display:flex;height:7px;border-radius:4px;overflow:hidden;background:var(--sf3);margin:7px 0 5px}
+.stack i{display:block;height:100%}
+.legend{display:flex;gap:11px;flex-wrap:wrap;font-size:10.5px;color:var(--tx2)}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend em{width:7px;height:7px;border-radius:2px;flex:none}
+.bar{height:4px;background:var(--sf3);border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--in);transition:width .4s}
+.metarow{display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;color:var(--tx3);
+  padding-top:9px;margin-top:10px;border-top:1px dashed var(--bd)}
+.metarow b{color:var(--tx2);font-weight:600}
+
+/* ── 表格 ── */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-size:10.5px;font-weight:600;color:var(--tx3);padding:9px 12px;
+  background:var(--sf2);border-bottom:1px solid var(--bd);white-space:nowrap;
+  position:sticky;top:0}
+td{padding:9px 12px;border-bottom:1px solid var(--bd2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#fafbfc}
+.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw table{min-width:520px}
+.empty{padding:26px;text-align:center;color:var(--tx3);font-size:12px}
+
+/* ── 图表 ── */
+.chart{display:flex;align-items:flex-end;gap:4px;height:96px;padding:8px 2px 0}
+.chart .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;
+  align-items:center;height:100%;gap:4px;min-width:0}
+.chart .cb{width:100%;max-width:34px;border-radius:4px 4px 0 0;min-height:2px;
+  background:linear-gradient(180deg,#60a5fa,#2563eb);transition:height .4s}
+.chart .cb.wn{background:linear-gradient(180deg,#fbbf24,#d97706)}
+.chart .cb.zero{background:var(--sf3)}
+.chart .cl{font-size:9px;color:var(--tx3);white-space:nowrap}
+.chart .cv{font-size:9.5px;color:var(--tx2);font-variant-numeric:tabular-nums;font-weight:500}
+.mini{display:flex;align-items:flex-end;gap:2px;height:22px}
+.mini i{width:4px;border-radius:1.5px;background:var(--in);opacity:.55;min-height:2px}
+
+/* ── 筛选 ── */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ft{padding:5px 12px;border-radius:20px;border:1px solid var(--bd);background:var(--sf);
+  font-size:11.5px;cursor:pointer;color:var(--tx2);box-shadow:var(--sh);transition:.15s}
+.ft.on{background:var(--in);border-color:var(--in);color:#fff;font-weight:500}
+.note{font-size:10.5px;color:var(--tx3);line-height:1.65;margin-top:9px;padding:0 2px}
+.note b{color:var(--tx2)}
+footer{text-align:center;color:var(--tx3);font-size:10.5px;padding:20px 14px 30px;line-height:1.7}
+.spin{animation:sp .9s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.skel{background:linear-gradient(90deg,var(--sf2) 25%,var(--sf3) 50%,var(--sf2) 75%);
+  background-size:200% 100%;animation:sk 1.4s infinite;border-radius:8px;height:60px}
+@keyframes sk{to{background-position:-200% 0}}
+
+/* ═══ 视觉升级 V2 ═══ */
+:root{
+  --grad-brand:linear-gradient(135deg,#fb923c 0%,#f97316 55%,#ea580c 100%);
+  --grad-blue:linear-gradient(135deg,#3b82f6 0%,#2563eb 55%,#1d4ed8 100%);
+  --grad-ink:linear-gradient(180deg,#1e293b,#0f172a);
+  --ring:0 0 0 3px rgba(37,99,235,.10);
+}
+body{
+  background:
+    radial-gradient(1100px 500px at 8% -8%,rgba(59,130,246,.07),transparent 60%),
+    radial-gradient(900px 460px at 100% 0%,rgba(249,115,22,.06),transparent 55%),
+    var(--bg);
+  background-attachment:fixed;
+}
+/* 顶栏玻璃质感 */
+.top{
+  background:rgba(255,255,255,.78);
+  border-bottom:1px solid rgba(226,232,240,.9);
+  box-shadow:0 1px 0 rgba(255,255,255,.9),0 4px 18px -12px rgba(15,23,42,.18);
+}
+.logo{
+  background:var(--grad-brand);
+  box-shadow:0 3px 12px -2px rgba(249,115,22,.5),inset 0 1px 0 rgba(255,255,255,.35);
+  border-radius:9px;
+}
+.brand{font-weight:700;letter-spacing:-.35px}
+.brand span:last-child{
+  background:var(--grad-ink);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.ic{
+  transition:transform .16s cubic-bezier(.34,1.4,.64,1),box-shadow .16s,background .16s,color .16s;
+  border-color:rgba(226,232,240,.95);
+}
+.ic:hover{color:var(--in);border-color:#c7d9f5;background:#f5f9ff;
+  box-shadow:0 3px 10px -3px rgba(37,99,235,.35)}
+.ic:active{transform:scale(.93)}
+.ic.on{background:var(--grad-blue);color:#fff;border-color:transparent;
+  box-shadow:0 3px 12px -3px rgba(37,99,235,.55)}
+/* Tab 栏 */
+.tabs{background:rgba(255,255,255,.72);border-bottom:1px solid rgba(226,232,240,.85)}
+.tb{transition:color .16s,background .16s}
+.tb:hover{color:var(--in);background:rgba(59,130,246,.05)}
+.tb.on{position:relative}
+.tb.on::after{
+  content:'';position:absolute;left:9px;right:9px;bottom:-1px;height:2.5px;
+  border-radius:3px 3px 0 0;background:var(--grad-blue);
+  box-shadow:0 0 10px -1px rgba(37,99,235,.55);
+}
+/* 主卡片统一抬升 */
+.hero{
+  background:linear-gradient(148deg,#ffffff 0%,#fbfdff 52%,#f4f8ff 100%);
+  border:1px solid rgba(226,232,240,.95);
+  box-shadow:0 10px 34px -18px rgba(15,23,42,.28),0 2px 6px -3px rgba(15,23,42,.06),
+             inset 0 1px 0 rgba(255,255,255,.9);
+}
+.hero::before{
+  background:radial-gradient(circle,rgba(37,99,235,.09),transparent 68%);
+  width:200px;height:200px;top:-60px;right:-50px;
+}
+.hero::after{
+  content:'';position:absolute;left:-40px;bottom:-70px;width:170px;height:170px;
+  border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.07),transparent 70%);
+}
+.kpi{transition:transform .18s cubic-bezier(.34,1.3,.64,1),box-shadow .18s,border-color .18s}
+.kpi:hover{transform:translateY(-2px);border-color:#cfdcf0;
+  box-shadow:0 8px 22px -12px rgba(15,23,42,.28),0 2px 6px -3px rgba(15,23,42,.06)}
+.kpi .kv{letter-spacing:-.9px}
+.card{transition:box-shadow .18s,border-color .18s}
+.card:hover{border-color:#dbe4f0}
+/* 账号卡 */
+.acct{
+  transition:transform .18s cubic-bezier(.34,1.3,.64,1),box-shadow .18s,border-color .18s;
+  border-color:rgba(226,232,240,.95);
+}
+.acct:hover{box-shadow:0 10px 26px -16px rgba(15,23,42,.3);border-color:#d5e0ee}
+.acct.open{box-shadow:0 12px 30px -18px rgba(15,23,42,.32)}
+.ahead{background:linear-gradient(180deg,#ffffff,#f8fafd)}
+.av{
+  box-shadow:0 3px 10px -3px rgba(15,23,42,.3),inset 0 1px 0 rgba(255,255,255,.4);
+  border-radius:11px;
+}
+/* 徽章更柔和 */
+.bdg{font-weight:600;letter-spacing:.1px}
+.bdg.ok{background:linear-gradient(180deg,#ecfdf5,#d7f8e5)}
+.bdg.er{background:linear-gradient(180deg,#fef2f2,#fde4e4)}
+.bdg.wn{background:linear-gradient(180deg,#fffbeb,#fdf3cf)}
+.bdg.in{background:linear-gradient(180deg,#eff6ff,#dceafd)}
+/* 表格 */
+thead th{background:linear-gradient(180deg,#f8fafd,#f1f5fa);
+  border-bottom:1px solid #e2e8f0;letter-spacing:.2px;text-transform:none}
+tbody tr{transition:background .13s}
+tbody tr:hover{background:#f8fbff}
+/* 进度条 */
+.bar i{background:var(--grad-blue);box-shadow:0 0 8px -2px rgba(37,99,235,.5)}
+.stack i{box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+/* 图表柱 */
+.chart .cb{background:linear-gradient(180deg,#7cb3ff,#2563eb);
+  box-shadow:0 1px 6px -2px rgba(37,99,235,.4)}
+.chart .cb.wn{background:linear-gradient(180deg,#fcd34d,#d97706);
+  box-shadow:0 1px 6px -2px rgba(217,119,6,.4)}
+/* 告警条更精致 */
+.alert{border-radius:12px;box-shadow:0 2px 8px -4px rgba(15,23,42,.14)}
+/* 按钮 */
+.ft{transition:all .16s}
+.ft:hover{border-color:#c3d6f2;color:var(--in);background:#f7fbff}
+/* 滚动条 */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cfd9e6;border-radius:8px;border:2px solid transparent;
+  background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#b3c1d4;background-clip:content-box}
+/* 空状态 */
+.empty{color:var(--tx3)}
+.empty::before{content:'🗂 ';opacity:.5}
+
+</style>
+</head>
+<body>
+
+<div class="top"><div class="topin">
+  <div class="brand"><span class="logo">🦝</span><span>小浣熊控制台</span></div>
+  <div class="tools">
+    <div class="stamp" id="stamp">加载中</div>
+    <a class="gbtn" href="/gateway" title="登录网关管理后台">⚙️ 后台管理</a>
+    <div class="ic" id="btnRefresh" title="立即采集">↻</div>
+    <div class="ic on" id="btnAuto" title="自动刷新">⏱</div>
+    <a class="ic" href="/logout" title="退出登录" style="text-decoration:none">⏻</a>
+  </div>
+</div></div>
+
+<div class="tabs"><div class="tabsin" id="tabs">
+  <div class="tb on" data-p="ov">总览</div>
+  <div class="tb" data-p="ac">账号<span class="cnt" id="cAc">0</span></div>
+  <div class="tb" data-p="us">用量</div>
+  <div class="tb" data-p="md">模型</div>
+  <div class="tb" data-p="lg">日志</div>
+</div></div>
+
+<div class="wrap">
+
+<!-- ══ 总览 ══ -->
+<div class="pane on" id="p-ov">
+  <div class="hero">
+    <div class="herorow">
+      <div class="ring">
+        <svg width="74" height="74" viewBox="0 0 74 74">
+          <circle cx="37" cy="37" r="31" fill="none" stroke="#eef1f5" stroke-width="7"/>
+          <circle id="ringArc" cx="37" cy="37" r="31" fill="none" stroke="#059669" stroke-width="7"
+            stroke-linecap="round" stroke-dasharray="195" stroke-dashoffset="195"
+            style="transition:stroke-dashoffset .7s ease,stroke .3s"/>
+        </svg>
+        <div class="val" id="ringVal">–</div>
+      </div>
+      <div class="herotxt">
+        <div class="herotitle" id="heroTitle">系统状态</div>
+        <div class="herosub" id="heroSub">正在读取…</div>
+        <div class="chips" id="heroChips"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="alerts"></div>
+
+  <div class="sec">
+    <div class="sh"><h2>核心指标</h2><span class="hint" id="kpiHint"></span></div>
+    <div class="grid g4" id="kpis"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><h2>账号速览</h2><span class="hint">点击展开详情</span></div>
+    <div id="acctMini"></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="sec">
+      <div class="sh"><h2>积分构成</h2></div>
+      <div class="card pad">
+        <div class="stack" id="ovStack"></div>
+        <div class="legend" id="ovLegend"></div>
+        <div class="note" id="ovBurn"></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sh"><h2>近 7 天调用</h2></div>
+      <div class="card pad">
+        <div class="chart" id="ovChart"></div>
+        <div class="note" id="ovChartNote"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 账号 ══ -->
+<div class="pane" id="p-ac">
+  <div id="backoffBox"></div>
+  <div id="guardBox"></div>
+  <div id="pushBox"></div>
+
+  <div class="sec">
+    <div class="sh"><h2>限流与冷却</h2><span class="hint" id="limHint"></span></div>
+    <div class="card tw"><table id="limTbl"></table></div>
+    <div class="note" id="limNote"></div>
+  </div>
+  <div class="sec">
+    <div class="sh"><h2>消耗均衡监控</h2><span class="hint" id="balHint"></span></div>
+    <div class="grid g2">
+      <div class="card pad">
+        <div class="subt" style="margin-top:0">今日积分消耗占比</div>
+        <div id="spendShare"></div>
+      </div>
+      <div class="card pad">
+        <div class="subt" style="margin-top:0">调用次数占比<span style="font-weight:400;color:var(--tx3);font-size:10px;margin-left:5px" id="callWin"></span></div>
+        <div id="callShare"></div>
+      </div>
+    </div>
+    <div class="card tw" style="margin-top:10px"><table id="freqTbl"></table></div>
+    <div class="note" id="balNote"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><h2>账号详情</h2><span class="hint" id="acHint"></span></div>
+    <div id="accts"></div>
+  </div>
+</div>
+
+<!-- ══ 用量 ══ -->
+<div class="pane" id="p-us">
+  <div class="sec">
+    <div class="sh"><h2>网关调用统计</h2><span class="hint">全部账号合计</span></div>
+    <div class="grid g4" id="gwKpi"></div>
+  </div>
+  <div class="grid g2">
+    <div class="sec">
+      <div class="sh"><h2>近 7 天趋势</h2></div>
+      <div class="card pad"><div class="chart" id="chart7"></div><div class="note" id="chart7n"></div></div>
+    </div>
+    <div class="sec">
+      <div class="sh"><h2>今日 24 小时</h2><span class="hint" id="peakHint"></span></div>
+      <div class="card pad"><div class="chart" id="chart24"></div><div class="note" id="chart24n"></div></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sh"><h2>响应延迟分布</h2><span class="hint">仅成功请求</span></div>
+    <div class="grid g4" id="latKpi"></div>
+  </div>
+  <div class="sec">
+    <div class="sh"><h2>积分账单</h2><span class="hint" id="billHint"></span></div>
+    <div class="grid g2" id="billKpi"></div>
+    <div class="card tw" style="margin-top:10px"><table id="billTbl"></table></div>
+  </div>
+  <div class="sec">
+    <div class="sh"><h2>每日历史</h2><span class="hint">保留 90 天</span></div>
+    <div class="card tw"><table id="histTbl"></table></div>
+  </div>
+</div>
+
+<!-- ══ 模型 ══ -->
+<div class="pane" id="p-md">
+  <div class="sec">
+    <div class="sh"><h2>调用排行</h2><span class="hint" id="mdHint"></span></div>
+    <div class="card tw"><table id="mdTbl"></table></div>
+  </div>
+  <div class="sec">
+    <div class="sh"><h2>可用模型与费率</h2><span class="hint" id="catHint"></span></div>
+    <div class="card tw"><table id="catTbl"></table></div>
+    <div class="note">倍率 = 实际计费系数。<b class="c-ok">0 为完全免费</b>，数值越低越省积分。上下文窗口是单次可处理的最大 token 数。</div>
+  </div>
+</div>
+
+<!-- ══ 日志 ══ -->
+<div class="pane" id="p-lg">
+  <div class="sec">
+    <div class="sh"><h2>最近调用</h2><span class="hint">最新 50 条</span></div>
+    <div class="filters" id="recFilters"></div>
+    <div class="card tw"><table id="recTbl"></table></div>
+  </div>
+  <div class="sec" id="errSec" style="display:none">
+    <div class="sh"><h2>错误聚合</h2></div>
+    <div class="card tw"><table id="errTbl"></table></div>
+  </div>
+</div>
+
+<footer>
+  🦞 小龙虾出品 · 数据源：小浣熊官方 API + All In 网关<br>
+  <span id="ftInfo"></span>
+</footer>
+</div>
+
+<script>
+var D=null,timer=null,auto=true,recFilter='all',recStatus='all',openAccts={};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function n(v){return v==null?'0':Number(v).toLocaleString('en-US')}
+function f1(v){return (Math.round((v||0)*10)/10).toFixed(1)}
+function ms(v){if(!v)return '–';return v>=1000?f1(v/1000)+'s':Math.round(v)+'ms'}
+function tk(v){v=v||0;if(v>=1e6)return f1(v/1e6)+'M';if(v>=1e3)return f1(v/1e3)+'K';return String(v)}
+function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function hhmmss(t){var d=new Date(t);return hhmm(t)+':'+('0'+d.getSeconds()).slice(-2)}
+function dur(s){if(!s)return '–';if(s<60)return s+'秒';
+  if(s<3600)return Math.floor(s/60)+'分';
+  var h=Math.floor(s/3600),m=Math.round((s%3600)/60);return h+'小时'+(m?m+'分':'')}
+function ago(s){if(s==null)return '–';if(s<60)return s+'秒前';
+  if(s<3600)return Math.floor(s/60)+'分钟前';if(s<86400)return f1(s/3600)+'小时前';
+  return Math.floor(s/86400)+'天前'}
+var AVC=['#f97316','#2563eb','#7c3aed','#059669','#dc2626','#0891b2'];
+function avColor(i){return AVC[i%AVC.length]}
+function kpi(l,v,c,m,extra){return '<div class="kpi"><div class="kl">'+l+'</div><div class="kv '+c+'">'+v+
+  '</div><div class="km">'+(m||'')+'</div>'+(extra||'')+'</div>'}
+function ast(l,v,c,m){return '<div class="ast"><div class="l">'+l+'</div><div class="v '+c+'">'+v+
+  '</div><div class="m">'+(m||'')+'</div></div>'}
+function mulPill(m){if(m==null)return '';
+  if(m===0)return '<span class="bdg ok">免费</span>';
+  if(m<=0.3)return '<span class="bdg in">×'+m+'</span>';
+  return '<span class="bdg wn">×'+m+'</span>'}
+function findMul(nm){var l=((D||{}).models||{}).list||[];
+  for(var i=0;i<l.length;i++)if(l[i].name===nm)return l[i].mul;return null}
+function acctName(id){var as=(D||{}).accounts||[];
+  for(var i=0;i<as.length;i++)if(as[i].id===id)return as[i].name;return id?'未归属':'网关'}
+function miniSpark(arr,color){
+  if(!arr||!arr.length)return '';
+  var mx=Math.max.apply(null,arr.concat([1]));
+  return '<div class="mini">'+arr.map(function(v){
+    return '<i style="height:'+Math.max(2,v/mx*22)+'px'+(color?';background:'+color:'')+'"></i>'}).join('')+'</div>';
+}
+function stateBadge(g){
+  var st=g.limit_state;
+  if(st==='cooling')return '<span class="bdg er">冷却 '+dur(g.cooldown_left_s)+'</span>';
+  if(st==='blocked')return '<span class="bdg er">阻断</span>';
+  if(st==='mild')return '<span class="bdg wn">偶发限流</span>';
+  if(st==='guarded'||st==='guarding')return '<span class="bdg in">保护性拒绝</span>';
+  if(st==='recent')return '<span class="bdg ok">已恢复</span>';
+  return '<span class="bdg ok">正常</span>';
+}
+
+/* ── 健康环 ── */
+function renderHero(){
+  var t=D.total||{},h=t.health||{},L=t.limits||{};
+  var sc=h.score!=null?h.score:100;
+  var lv=h.level||(sc>=85?'good':sc>=60?'warn':'bad');
+  var col=lv==='good'?'#059669':lv==='warn'?'#d97706':'#dc2626';
+  var C=2*Math.PI*31;
+  $('ringArc').setAttribute('stroke-dasharray',C);
+  $('ringArc').setAttribute('stroke-dashoffset',C*(1-sc/100));
+  $('ringArc').setAttribute('stroke',col);
+  $('ringVal').textContent=sc;
+  $('ringVal').style.color=col;
+  var ready=L.ready_accts!=null?L.ready_accts:(t.enabled||0);
+  var tot=t.accounts||0;
+  $('heroTitle').innerHTML=(h.label||(lv==='good'?'运行健康':lv==='warn'?'需要关注':'存在异常'))+
+    ' <span class="bdg '+(lv==='good'?'ok':lv==='warn'?'wn':'er')+'">'+ready+'/'+tot+' 可用</span>';
+  var sub=[];
+  if(h.reasons&&h.reasons.length)sub=h.reasons.slice(0,2);
+  else sub.push(ready===tot?'全部账号可正常调用':'部分账号暂不可用，网关会自动跳过');
+  $('heroSub').innerHTML=sub.map(esc).join('<br>');
+  var ch=[];
+  ch.push('<span class="chip in">余额 '+n(t.balance)+'</span>');
+  ch.push('<span class="chip'+((t.spend||0)>0?'':' ok')+'">今日消耗 '+n(t.spend)+'</span>');
+  ch.push('<span class="chip'+((t.checked_in||0)===(t.accounts||0)?' ok':' wn')+'">签到 '+(t.checked_in||0)+'/'+(t.accounts||0)+'</span>');
+  var u=(D.usage||{}).totals||{};
+  if(u.req){var ok=u.req-(u.fail||0);var rt=ok/u.req*100;
+    ch.push('<span class="chip'+(rt>=90?' ok':rt>=70?' wn':' er')+'">成功率 '+f1(rt)+'%</span>')}
+  if(L.earliest_recover_s>0)ch.push('<span class="chip wn">最早 '+dur(L.earliest_recover_s)+'后恢复</span>');
+  $('heroChips').innerHTML=ch.join('');
+}
+
+/* ── 告警 ── */
+function renderAlerts(){
+  var t=D.total||{},al=t.alerts;
+  if(!al||!al.length){
+    // 回退：从账号状态推导
+    al=[];var L=t.limits||{};
+    var cool=(D.accounts||[]).filter(function(a){return (a.gw||{}).limit_state==='cooling'});
+    if(cool.length)al.push({level:'error',title:cool.length+' 个账号上游冷却中',
+      detail:cool.map(function(a){return a.name+'（剩 '+dur((a.gw||{}).cooldown_left_s)+'）'}).join('、')});
+    if(!al.length)al.push({level:'info',title:'所有账号运行正常',detail:'网关可正常路由到全部启用账号'});
+  }
+  var ICO={error:'⛔',warn:'⚠️',info:'ℹ️'};
+  $('alerts').innerHTML=al.slice(0,4).map(function(a){
+    return '<div class="alert '+esc(a.level)+'"><div class="ai">'+(ICO[a.level]||'•')+'</div><div>'+
+      '<div class="at">'+esc(a.title)+'</div>'+(a.detail?'<div class="ad">'+esc(a.detail)+'</div>':'')+
+      '</div></div>'}).join('');
+}
+
+/* ── 总览 KPI ── */
+function renderKpis(){
+  var t=D.total||{},b=t.burn||{},u=(D.usage||{}).totals||{};
+  var days=b.days_left!=null?b.days_left:(t.spend>0?Math.floor(t.balance/t.spend):null);
+  var trendIco={up:'↑',down:'↓',flat:'→',new:'·'}[b.trend]||'';
+  var trendCls={up:'c-er',down:'c-ok',flat:'c-dim',new:'c-dim'}[b.trend]||'c-dim';
+  $('kpiHint').textContent=(D.updated||'').slice(5,16);
+  $('kpis').innerHTML=
+    kpi('剩余积分',n(t.balance),'c-ok',(t.enabled||0)+' 个启用账号')+
+    kpi('今日消耗',n(t.spend)+(t.spend_estimated?'<span style="font-size:12px;color:var(--wn)"> ≈</span>':''),'c-er',
+      t.spend_estimated?'余额差分估算（账单接口 403）':((t.bills||0)+' 笔'+(b.per_hour?' · '+f1(b.per_hour)+'/时':'')))+
+    kpi('预计可用',days!=null?days+'<span style="font-size:14px"> 天</span>':'∞','c-pu',
+      b.avg_7d!=null?('7日均 '+n(Math.round(b.avg_7d))+' <span class="'+trendCls+'">'+trendIco+'</span>'):'按今日速度')+
+    kpi('网关调用',n(u.req),'c-in','失败 '+n(u.fail)+' · '+tk(u.tok)+' tok');
+}
+
+/* ── 账号迷你卡（总览） ── */
+function renderAcctMini(){
+  var as=D.accounts||[];
+  $('cAc').textContent=as.length;
+  $('acctMini').innerHTML=as.map(function(a,i){
+    var b=a.balance||{},g=a.gw||{},bi=a.bills||{};
+    var bad=g.limit_state==='cooling'||g.limit_state==='blocked';
+    return '<div class="acct'+(a.enabled?'':' off')+(bad?' bad':'')+'" style="margin-bottom:8px">'+
+      '<div class="ahead" onclick="gotoAcct(\''+esc(a.id)+'\')">'+
+      '<div class="av" style="background:'+avColor(i)+'">'+esc(String(a.name||'?').slice(0,1))+'</div>'+
+      '<div style="min-width:0"><div class="aname">'+esc(a.name)+'</div>'+
+      '<div class="ameta">余额 '+n(b.total)+' · 今日 '+n(bi.today_spend)+' · 调用 '+n(g.req)+'</div></div>'+
+      '<div class="abadges">'+stateBadge(g)+
+      (a.enabled?'':'<span class="bdg off">禁用</span>')+'</div>'+
+      '<span class="caret">▾</span></div></div>';
+  }).join('')||'<div class="card empty">未读到账号</div>';
+}
+function gotoAcct(id){openAccts[id]=true;switchTab('ac');renderAccts();
+  setTimeout(function(){var el=document.getElementById('ac-'+id);
+    if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},80)}
+
+/* ── 积分构成 + 燃烧率 ── */
+function renderBurn(){
+  var t=D.total||{},b=t.burn||{};
+  var ps=[['奖励',t.reward||0,'#059669'],['日常',t.daily||0,'#2563eb'],
+          ['月度',t.monthly||0,'#7c3aed'],['充值',t.topup||0,'#f97316']];
+  var sum=ps.reduce(function(x,y){return x+y[1]},0)||1;
+  $('ovStack').innerHTML=ps.map(function(p){
+    return p[1]>0?'<i style="width:'+(p[1]/sum*100)+'%;background:'+p[2]+'"></i>':''}).join('');
+  $('ovLegend').innerHTML=ps.filter(function(p){return p[1]>0}).map(function(p){
+    return '<span><em style="background:'+p[2]+'"></em>'+p[0]+' '+n(p[1])+' ('+f1(p[1]/sum*100)+'%)</span>'}).join('');
+  var nt=[];
+  if(b.per_hour)nt.push('当前速率 <b>'+f1(b.per_hour)+' 分/小时</b>');
+  if(b.avg_7d!=null)nt.push('7 日均 <b>'+n(Math.round(b.avg_7d))+' 分/天</b>');
+  if(b.cost_per_bill!=null)nt.push('单笔计费约 <b>'+b.cost_per_bill+' 分</b>');
+  if(b.cost_per_call!=null)nt.push('每次对话约 <b>'+b.cost_per_call+' 分</b>');
+  if(!nt.length)nt.push('今日暂无消耗记录');
+  $('ovBurn').innerHTML=nt.join(' · ');
+}
+
+/* ── 图表 ── */
+function drawChart(el,arr,key,labelFn,valFn){
+  var mx=Math.max.apply(null,arr.map(function(x){return x[key]||0}).concat([1]));
+  el.innerHTML=arr.map(function(x){
+    var v=x[key]||0,h=Math.max(2,v/mx*74);
+    var cls=v===0?' zero':((x.fail||0)>0?' wn':'');
+    return '<div class="col"><div class="cv">'+(valFn?valFn(x):v)+'</div>'+
+      '<div class="cb'+cls+'" style="height:'+h+'px"></div>'+
+      '<div class="cl">'+labelFn(x)+'</div></div>';
+  }).join('');
+}
+function renderCharts(){
+  var u=D.usage||{},dl=u.daily||[],hl=u.hourly||[],pk=D.total&&D.total.peak||{};
+  drawChart($('ovChart'),dl,'req',function(x){return String(x.day||'').slice(5)});
+  drawChart($('chart7'),dl,'req',function(x){return String(x.day||'').slice(5)});
+  var s7=dl.reduce(function(a,x){return a+(x.req||0)},0);
+  var t7=dl.reduce(function(a,x){return a+(x.tok||0)},0);
+  var txt='7 天共 <b>'+n(s7)+'</b> 次调用 · <b>'+tk(t7)+'</b> token。黄柱表示当天有失败。';
+  $('ovChartNote').innerHTML=txt;$('chart7n').innerHTML=txt;
+  drawChart($('chart24'),hl,'req',function(x){return x.h%3===0?x.h:''},function(x){return x.req||''});
+  var bh=pk.busiest_hour;
+  $('peakHint').textContent=bh!=null?('高峰 '+bh+':00'):'';
+  var top=(pk.top||[]).slice(0,3);
+  $('chart24n').innerHTML=top.length?
+    ('用量高峰：'+top.map(function(x){return '<b>'+x.h+':00</b>（'+x.req+' 次）'}).join(' · ')):
+    '今日暂无调用分布';
+}
+
+/* ── 限流表 ── */
+function renderLimits(){
+  var t=D.total||{},L=t.limits||{},as=D.accounts||[],o=L.orphan||{};
+  var coolN=t.cooling_accts||0;
+  $('limHint').textContent=coolN>0?(coolN+' 个冷却中'):((L.ready_accts||0)+' 个可用');
+  var h='<thead><tr><th>账号</th><th>状态</th><th class="r">429</th><th class="r">占比</th>'+
+    '<th class="r">冷却剩余</th><th class="r">最近</th><th class="r">调用</th></tr></thead><tbody>';
+  as.forEach(function(a){
+    var g=a.gw||{};
+    var bg=(g.limit_state==='cooling'||g.limit_state==='blocked')?' style="background:#fef7f7"':'';
+    h+='<tr'+bg+'><td><b>'+esc(a.name)+'</b>'+(a.enabled?'':' <span class="bdg off">禁</span>')+'</td>'+
+      '<td>'+stateBadge(g)+'</td>'+
+      '<td class="r '+(g.limited?'c-er':'c-dim')+'">'+n(g.limited)+'</td>'+
+      '<td class="r '+(g.limit_rate>=50?'c-er':g.limit_rate>0?'c-wn':'c-dim')+'">'+f1(g.limit_rate)+'%</td>'+
+      '<td class="r">'+(g.cooling?'<b class="c-er">'+dur(g.cooldown_left_s)+'</b>':'<span class="c-dim">–</span>')+'</td>'+
+      '<td class="r"><span class="bdg '+(g.last_status===200?'ok':'er')+'">'+(g.last_status||'–')+'</span></td>'+
+      '<td class="r c-dim">'+n(g.req)+'</td></tr>';
+  });
+  if(o.req){
+    var guarding=coolN>0;
+    h+='<tr style="background:#f7faff"><td><b>网关整体</b><br>'+
+      '<span style="font-size:10px;color:var(--tx3)">全部冷却时的保护性拒绝</span></td>'+
+      '<td><span class="bdg '+(guarding?'in':'ok')+'">'+(guarding?'保护中':'已恢复')+'</span></td>'+
+      '<td class="r '+(o.limited?'c-wn':'c-dim')+'">'+n(o.limited)+'</td>'+
+      '<td class="r c-dim">–</td><td class="r c-dim">–</td><td class="r c-dim">–</td>'+
+      '<td class="r c-dim">'+n(o.req)+'</td></tr>';
+  }
+  $('limTbl').innerHTML=h+'</tbody>';
+  var nt=[];
+  var cool=as.filter(function(a){return (a.gw||{}).limit_state==='cooling'});
+  if(cool.length)nt.push('<b class="c-er">上游冷却中</b>（网关已跳过）：'+cool.map(function(a){
+    return esc(a.name)+' 剩 '+dur((a.gw||{}).cooldown_left_s)}).join('、'));
+  if(o.limited&&coolN>0)nt.push('🛡️ 网关整体拒绝 <b>'+o.limited+'</b> 次属<b>保护性措施，不是故障</b>：'+
+    '此刻无可用账号，直接快速拒绝避免请求空等。最早 <b>'+dur(L.earliest_recover_s)+'</b> 后恢复。');
+  if(!nt.length)nt.push('全部账号健康，网关可正常路由。');
+  nt.push('判定以上游 Retry-After 换算的冷却截止时间为准；无该数据时退回 10 分钟窗口内 429 占比规则。');
+  $('limNote').innerHTML=nt.join('<br>');
+}
+
+/* ── 网关侧账号保护（45 次 → 3.5 小时）── */
+function renderGuard(){
+  var g=D.account_guard||{};
+  var box=$('guardBox');
+  if(!g.ok){box.innerHTML='';return}
+  var limit=g.limit||45;
+  var restH=((g.rest_ms||12600000)/3600000);
+  var winH=((g.window_ms||14400000)/3600000);
+  var anchor=g.anchor_hour||12;
+  var accts=g.accounts||{};
+  var ids=Object.keys(accts);
+  var names={};(D.accounts||[]).forEach(function(a){names[a.id]=a.name});
+  var rows=ids.map(function(id){
+    var e=accts[id]||{};
+    var cnt=e.count||0;
+    var prot=e.protected;
+    var pct=Math.min(100,cnt/limit*100);
+    var leftS=Math.round((e.leftMs||0)/1000);
+    var winLeftS=Math.round((e.windowLeftMs||0)/1000);
+    var col=prot?'var(--er)':(cnt>=limit*0.8?'var(--wn)':'var(--ok)');
+    return '<tr'+(prot?' style="background:#fef7f7"':'')+'>'+
+      '<td><b>'+esc(e.name||names[id]||id.slice(-8))+'</b></td>'+
+      '<td class="r"><b style="color:'+col+'">'+cnt+'</b><span class="c-dim">/'+limit+'</span>'+
+      '<div class="bar" style="width:70px;margin-top:3px;margin-left:auto"><i style="width:'+pct+'%;background:'+col+'"></i></div></td>'+
+      '<td>'+(prot?'<span class="bdg er">🛡️ 保护中 '+dur(leftS)+'</span>':'<span class="bdg ok">可调用</span>')+'</td>'+
+      '<td class="r c-dim">'+(e.lastAt?hhmm(e.lastAt):'–')+'</td>'+
+      '<td class="r c-dim">'+dur(winLeftS)+'</td></tr>';
+  }).join('');
+  box.innerHTML='<div class="sec">'+
+    '<div class="sh"><h2>🛡️ 网关账号保护</h2><span class="hint">阈值 '+limit+' 次 / 保护 '+restH+'h / 窗口 '+winH+'h</span></div>'+
+    '<div class="card tw"><table><thead><tr><th>账号</th><th class="r">成功计数</th><th>状态</th>'+
+    '<th class="r">最近调用</th><th class="r">窗口清零倒计时</th></tr></thead><tbody>'+
+    (rows||'<tr><td colspan="5" class="empty">暂无计数（等待首次成功调用）</td></tr>')+'</tbody></table></div>'+
+    '<div class="note"><b>这是网关侧的真实拦截，不是提醒</b>：某账号在一个<b>计数窗口</b>内累计成功调用达 '+limit+' 次，'+
+    '网关自动把它置入保护期 '+restH+' 小时，期间<b>完全不会被选号</b>；到期自动清零恢复。'+
+    '计数窗口以每天 <b>'+anchor+':00</b> 为锚点、每 <b>'+winH+' 小时</b>切一次，'+
+    '窗口切换即清零重新计，<b>不会永久累计</b>。'+
+    '目的：小浣熊实测约 48~50 次会触发上游风控（封 180 分钟），提前在 '+limit+' 次主动掐断。'+
+    '<div style="margin-top:8px"><span class="ft" id="guardReset">手动解除全部保护</span></div></div></div>';
+  var rb=$('guardReset');
+  if(rb)rb.onclick=function(){
+    if(!confirm('确定解除所有账号的保护状态？计数会清零。'))return;
+    this.textContent='处理中…';
+    fetch('/console-api/guard/reset',{method:'POST'}).then(function(){load()}).catch(function(){load()});
+  };
+}
+
+/* ── 推送通知状态 ── */
+function renderPush(){
+  var box=$('pushBox');
+  var ph=D.push_history||[];
+  var pl=D.push_log||[];
+  var warnTh=45;
+  // 找最接近阈值的账号
+  var accts=D.accounts||[];
+  var closest=null;
+  accts.forEach(function(a){
+    var n=a.calls_since_ban||0;
+    if(n>0&&(!closest||n>closest.n))closest={n:n,name:a.name};
+  });
+  var head='';
+  if(closest&&closest.n>=warnTh*0.7){
+    head='<div class="alert warn" style="margin-bottom:10px"><div class="ai">🔔</div><div>'+
+      '<div class="at">'+esc(closest.name)+' 已用 '+closest.n+' / '+warnTh+' 次</div>'+
+      '<div class="ad">达到 '+warnTh+' 次会推送预警提醒换号；冷静 3 小时后自动推送恢复通知</div></div></div>';
+  }
+  var rows=ph.map(function(p){
+    var t=new Date(p.at);
+    var hh=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);
+    var d=('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);
+    var isWarn=p.type==='warn';
+    return '<tr><td class="mono c-dim">'+d+' '+hh+'</td>'+
+      '<td>'+(isWarn?'<span class="bdg wn">预警</span>':'<span class="bdg ok">恢复</span>')+'</td>'+
+      '<td>'+esc(p.acct||'')+'</td>'+
+      '<td class="c-dim">'+(isWarn?(p.calls||'')+' 次':'')+'</td>'+
+      '<td>'+(p.sent?'<span class="bdg ok">已送达</span>':'<span class="bdg off">未送达</span>')+'</td></tr>';
+  }).join('');
+  box.innerHTML='<div class="sec">'+
+    '<div class="sh"><h2>🔔 推送通知</h2><span class="hint">Apple / Bark</span></div>'+
+    head+
+    '<div class="card tw"><table><thead><tr><th>时间</th><th>类型</th><th>账号</th>'+
+    '<th>调用数</th><th>状态</th></tr></thead><tbody>'+
+    (rows||'<tr><td colspan="5" class="empty">暂无推送记录</td></tr>')+
+    '</tbody></table></div>'+
+    '<div class="note">规则：某账号<b>上次封禁后累计成功调用达 45 次</b> → 推送预警（提示换号，建议冷静 3 小时）；'+
+    '冷静期满且账号恢复可用 → 推送「恢复 + 卡名称」。同一封禁周期只推一次，不会刷屏。'+
+    '推送走 Bark（'+ (D.bark_ok===false?'未配置':'已配置') +'）。</div></div>';
+}
+
+/* ── 采集退避状态 ── */
+function renderBackoff(){
+  var bo=D.backoff||[];
+  if(!bo.length){$('backoffBox').innerHTML='';return}
+  var names={};(D.accounts||[]).forEach(function(a){names[a.id]=a.name});
+  var rows=bo.map(function(b){
+    return '<tr><td>'+esc(b.label||b.endpoint)+'</td>'+
+      '<td style="font-size:11px">'+esc(b.acct?(names[b.acct]||b.acct):'全部')+'</td>'+
+      '<td class="r c-wn"><b>'+dur(b.left_s)+'</b></td>'+
+      '<td class="r c-dim">'+b.fails+' 次</td>'+
+      '<td class="c-dim" style="font-size:10.5px">'+esc(String(b.err||'').slice(0,28))+'</td></tr>';
+  }).join('');
+  $('backoffBox').innerHTML='<div class="sec">'+
+    '<div class="sh"><h2>🛡️ 采集自适应退避</h2>'+
+    '<span class="hint"><span class="ft" id="boReset" style="padding:3px 10px;font-size:10.5px">立即重试</span></span></div>'+
+    '<div class="card tw"><table><thead><tr><th>接口</th><th>账号</th><th class="r">还需等待</th>'+
+    '<th class="r">连续失败</th><th>原因</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<div class="note">上游返回 403/429 时自动<b>指数退避</b>（首次 5 分钟，逐次翻倍，上限 1 小时，带 ±20% 抖动），'+
+    '避免继续撞墙加重风控。退避期间跳过该接口，其他接口不受影响；成功后立即恢复正常频率。'+
+    '状态已持久化，容器重启不丢。风控确认解除后可点「立即重试」。</div></div>';
+  var btn=$('boReset');
+  if(btn)btn.onclick=function(){
+    this.textContent='重试中…';
+    fetch('/console-api/backoff/reset',{method:'POST'}).then(function(){load()}).catch(function(){load()});
+  };
+}
+
+/* ── 消耗均衡监控 ── */
+function shareBars(el,arr,valKey,pctKey,fmt){
+  if(!arr||!arr.length){el.innerHTML='<div class="empty" style="padding:14px">暂无数据</div>';return}
+  el.innerHTML=arr.map(function(x,i){
+    var p=x[pctKey]||0;
+    var col=p>=60?'var(--wn)':avColor(i);
+    return '<div style="margin-bottom:9px">'+
+      '<div style="display:flex;align-items:baseline;gap:6px;font-size:11.5px">'+
+      '<b>'+esc(x.name)+'</b>'+
+      '<span style="margin-left:auto;color:var(--tx2)" class="num">'+(fmt?fmt(x[valKey]):n(x[valKey]))+'</span>'+
+      '<span style="color:var(--tx3);min-width:42px;text-align:right" class="num">'+f1(p)+'%</span></div>'+
+      '<div class="bar" style="height:6px;margin-top:3px"><i style="width:'+Math.min(100,p)+'%;background:'+col+'"></i></div>'+
+      '</div>';
+  }).join('');
+}
+function renderBalanceMonitor(){
+  var bm=(D.total||{}).balance_monitor;
+  if(!bm){$('balHint').textContent='数据准备中';return}
+  var th=bm.thresholds||{},risks=bm.risks||[];
+  var warnN=risks.filter(function(r){return r.level==='warn'}).length;
+  $('balHint').innerHTML=warnN?('<span class="c-wn">⚠️ '+warnN+' 项频率预警</span>'):'✓ 水位正常';
+  shareBars($('spendShare'),bm.spend_share,'spend','pct',function(v){return n(v)+' 分'});
+  shareBars($('callShare'),bm.call_share,'req','pct',function(v){return n(v)+' 次'});
+  $('callWin').textContent='最近 '+(bm.window_calls||0)+' 条';
+
+  var fq=bm.freq||[];
+  var accts=D.accounts||[];
+  var byId={};accts.forEach(function(a){byId[a.id]=a});
+  var h='<thead><tr><th>账号</th><th class="r">封禁水位</th><th class="r">近1小时</th><th class="r">60秒峰值</th>'+
+    '<th class="r">最小间隔</th><th>状态</th></tr></thead><tbody>';
+  if(!fq.length)h+='<tr><td colspan="6" class="empty">暂无调用</td></tr>';
+  fq.forEach(function(f){
+    var a=byId[f.id]||{};
+    var okN=a.calls_since_ban||0,thr=a.ban_threshold||(th.ban_calls||48);
+    var pct=Math.min(100,okN/thr*100);
+    var risk=a.ban_risk||'low';
+    var hot=f.per_hour>(th.per_hour||20);
+    var burst=f.burst_60s>=(th.burst_60s||5);
+    var gap=f.min_gap_s!=null&&f.min_gap_s<(th.gap_s||5);
+    var bad=hot||burst||gap||risk==='high';
+    var col=risk==='high'?'var(--er)':risk==='mid'?'var(--wn)':'var(--ok)';
+    h+='<tr'+(bad?' style="background:#fffbeb"':'')+'><td><b>'+esc(f.name)+'</b>'+
+      (f.cooling?' <span class="bdg er">冷却</span>':'')+'</td>'+
+      '<td class="r"><b style="color:'+col+'">'+okN+'</b><span class="c-dim">/'+thr+'</span>'+
+      '<div class="bar" style="width:64px;margin-top:3px;margin-left:auto"><i style="width:'+pct+'%;background:'+col+'"></i></div></td>'+
+      '<td class="r '+(hot?'c-wn':'')+'"><b>'+f.per_hour+'</b></td>'+
+      '<td class="r '+(burst?'c-wn':'c-dim')+'">'+f.burst_60s+'</td>'+
+      '<td class="r '+(gap?'c-wn':'c-dim')+'">'+(f.min_gap_s!=null?f.min_gap_s+'s':'–')+'</td>'+
+      '<td>'+(risk==='high'?'<span class="bdg er">逼近封禁</span>':
+              bad?'<span class="bdg wn">偏高</span>':'<span class="bdg ok">安全</span>')+'</td></tr>';
+  });
+  $('freqTbl').innerHTML=h+'</tbody>';
+
+  var nt=[];
+  nt.push('<b class="c-er">封禁水位</b> = 上次被限流之后的累计成功调用数。'+
+    '<b>实测铁律</b>：三个账号分别在连续成功 <b>50 / 49 / 48</b> 次后被封（错误码 200108），'+
+    '首次封禁冷却<b>精确 180 分钟</b>，与积分余额、token 量无关。水位 ≥'+(th.ban_warn||35)+' 即预警。');
+  nt.push('频率阈值：单号 >'+(th.per_hour||20)+' 次/小时、60 秒内 ≥'+(th.burst_60s||5)+
+    ' 次、最小间隔 <'+(th.gap_s||5)+' 秒、消耗占比 ≥'+(th.share_pct||60)+'%。');
+  nt.push('<b>为什么消耗集中在一个号？</b>网关 rotate 模式按「对话」轮询而非按请求 —— '+
+    '同一场持续对话锁定同一账号，以命中上游 prompt cache。这是省积分的设计，代价是单号消耗集中。');
+  nt.push('本区块<b>仅观测，不修改网关配置</b>。看到预警可：降低调频、改用免费模型（倍率 0）、或让多个独立任务并行（自动分摊到不同号）。');
+  $('balNote').innerHTML=nt.join('<br>');
+}
+
+/* ── 账号详情 ── */
+function renderAccts(){
+  var as=D.accounts||[];
+  $('acHint').textContent=as.length+' 个账号';
+  if(!as.length){$('accts').innerHTML='<div class="card empty">未读到账号，请检查网关配置</div>';return}
+  $('accts').innerHTML=as.map(function(a,i){
+    var b=a.balance||{},bi=a.bills||{},ck=a.checkin||{},q=a.quota||{},u=a.user||{},g=a.gw||{};
+    var ok=b.ok!==false;
+    var ckok=ck.ok&&(ck.granted||(b.daily||0)>0);
+    var bad=g.limit_state==='cooling'||g.limit_state==='blocked';
+    var isOpen=openAccts[a.id]||i===0;
+    var qp=q.q_limit?Math.min(100,q.q_used/q.q_limit*100):0;
+    var wp=q.ws_limit?Math.min(100,q.ws_used/q.ws_limit*100):0;
+    var ps=[['奖励',b.reward||0,'#059669'],['日常',b.daily||0,'#2563eb'],
+            ['月度',b.monthly||0,'#7c3aed'],['充值',b.topup||0,'#f97316']];
+    var pt=ps.reduce(function(x,y){return x+y[1]},0)||1;
+    var h='<div class="acct'+(a.enabled?'':' off')+(bad?' bad':'')+(isOpen?' open':'')+'" id="ac-'+esc(a.id)+'">';
+    h+='<div class="ahead" onclick="toggleAcct(\''+esc(a.id)+'\')">'+
+      '<div class="av" style="background:'+avColor(i)+'">'+esc(String(a.name||'?').slice(0,1))+'</div>'+
+      '<div style="min-width:0"><div class="aname">'+esc(a.name)+'</div>'+
+      '<div class="ameta">'+(u.ok?('uid '+esc(u.uid)+' · '+esc(u.phone)):'读取失败')+'</div></div>'+
+      '<div class="abadges">'+
+      (a.enabled?'':'<span class="bdg off">禁用</span>')+
+      (ckok?'<span class="bdg ok">已签</span>':'<span class="bdg wn">待签</span>')+
+      stateBadge(g)+'</div><span class="caret">▾</span></div>';
+    h+='<div class="abody">';
+    if(!ok){h+='<div class="alert error"><div class="ai">⛔</div><div><div class="at">读取失败</div>'+
+      '<div class="ad">'+esc(b.err||'未知错误')+'</div></div></div>'}
+    else{
+      var spend=bi.today_spend||0;
+      h+='<div class="astrip">'+
+        ast('剩余积分',n(b.total),'c-ok','可用总额')+
+        ast('今日消耗',n(spend),'c-er',(bi.today_bills||0)+' 笔')+
+        ast('网关调用',n(g.req),'c-in','失败 '+n(g.fail))+
+        ast('Token',tk(g.tok),'c-pu','入 '+tk(g.in)+' / 出 '+tk(g.out))+'</div>';
+      h+='<div class="stack">'+ps.map(function(p){
+        return p[1]>0?'<i style="width:'+(p[1]/pt*100)+'%;background:'+p[2]+'"></i>':''}).join('')+'</div>';
+      h+='<div class="legend">'+ps.filter(function(p){return p[1]>0}).map(function(p){
+        return '<span><em style="background:'+p[2]+'"></em>'+p[0]+' '+n(p[1])+'</span>'}).join('')+'</div>';
+      if(a.spark&&a.spark.length){
+        h+='<div class="subt">近 7 天消耗'+(a.week_spend?'（合计 '+n(a.week_spend)+' 分）':'')+'</div>'+
+          '<div style="display:flex;align-items:center;gap:10px">'+miniSpark(a.spark,'#2563eb')+
+          '<span style="font-size:10.5px;color:var(--tx3)">'+a.spark.join(' · ')+'</span></div>';
+      }
+      h+='<div class="subt">配额使用</div><div class="astrip" style="grid-template-columns:repeat(2,1fr)">'+
+        '<div class="ast"><div class="l">每日提问</div><div class="v c-in">'+n(q.q_used)+
+        '<span style="font-size:12px;color:var(--tx3)"> / '+n(q.q_limit)+'</span></div>'+
+        '<div class="bar"><i style="width:'+qp+'%"></i></div></div>'+
+        '<div class="ast"><div class="l">网页搜索</div><div class="v c-pu">'+n(q.ws_used)+
+        '<span style="font-size:12px;color:var(--tx3)"> / '+n(q.ws_limit)+'</span></div>'+
+        '<div class="bar"><i style="width:'+wp+'%;background:var(--pu)"></i></div></div></div>';
+      var gm=g.models||[];
+      if(gm.length){h+='<div class="subt">用过的模型</div><div class="legend">'+
+        gm.map(function(m){return '<span class="bdg">'+esc(m.name)+' ×'+m.req+'</span>'}).join(' ')+'</div>'}
+      var evs=bi.events||[];
+      if(evs.length){h+='<div class="subt">今日账单</div><table><tbody>'+
+        evs.map(function(e){return '<tr><td style="padding-left:0">'+esc(e.name)+'</td>'+
+          '<td class="r '+(e.points<0?'c-er':'c-ok')+'">'+(e.points>0?'+':'')+n(e.points)+'</td>'+
+          '<td class="r c-dim" style="padding-right:0">'+e.count+' 笔</td></tr>'}).join('')+'</tbody></table>'}
+      h+='<div class="metarow">'+
+        '<span>凭证 <b>'+(a.expires_str?esc(a.expires_str.slice(0,10)):'–')+'</b>'+
+        (a.days_left!=null?'（剩 '+a.days_left+' 天）':'')+'</span>'+
+        '<span>续期 <b>'+(a.has_refresh?'自动':'手动')+'</b></span>'+
+        '<span>存储 <b>'+n(q.space_used)+'/'+n(q.space_total)+'MB</b></span>'+
+        '<span>来源 <b>'+esc(a.source||'–')+'</b></span></div>';
+    }
+    h+='</div></div>';
+    return h;
+  }).join('');
+}
+function toggleAcct(id){openAccts[id]=!openAccts[id];
+  var el=document.getElementById('ac-'+id);if(el)el.classList.toggle('open',openAccts[id])}
+
+/* ── 用量页 ── */
+function renderUsage(){
+  var u=D.usage||{},g=u.totals||{},t=D.total||{},bi=t;
+  var ok=(g.req||0)-(g.fail||0),rate=g.req?f1(ok/g.req*100):'0';
+  $('gwKpi').innerHTML=
+    kpi('总调用',n(g.req),'c-in','成功 '+n(ok))+
+    kpi('成功率',rate+'%',(g.fail||0)>0?'c-wn':'c-ok','失败 '+n(g.fail))+
+    kpi('Token',tk(g.tok),'c-pu','入 '+tk(g.in)+' · 出 '+tk(g.out))+
+    kpi('平均耗时',ms(g.ms),'c-wn','缓存命中 '+f1(g.hit)+'%');
+  var lt=u.latency||{};
+  $('latKpi').innerHTML=
+    kpi('P50 中位',ms(lt.p50),'c-in',(lt.samples||0)+' 个样本')+
+    kpi('P90',ms(lt.p90),'c-wn','90% 请求快于此')+
+    kpi('P99',ms(lt.p99),'c-er','长尾延迟')+
+    kpi('最快 / 最慢',ms(lt.min)+' / '+ms(lt.max),'c-dim','区间跨度');
+  $('billHint').textContent='今日 '+n(t.bills)+' 笔';
+  $('billKpi').innerHTML=
+    kpi('今日支出',n(t.spend),'c-er',(t.bills||0)+' 笔账单')+
+    kpi('今日入账',n(t.gain),'c-ok','签到 / 活动发放');
+  var evs={};
+  (D.accounts||[]).forEach(function(a){
+    ((a.bills||{}).events||[]).forEach(function(e){
+      var s=evs[e.name]||(evs[e.name]={points:0,count:0});
+      s.points+=e.points;s.count+=e.count})});
+  var ek=Object.keys(evs).sort(function(x,y){return evs[x].points-evs[y].points});
+  var bh='<thead><tr><th>事件类型</th><th class="r">积分变动</th><th class="r">笔数</th></tr></thead><tbody>';
+  if(!ek.length)bh+='<tr><td colspan="3" class="empty">今日暂无账单</td></tr>';
+  ek.forEach(function(k){var e=evs[k];
+    bh+='<tr><td>'+esc(k)+'</td><td class="r '+(e.points<0?'c-er':'c-ok')+'">'+
+      (e.points>0?'+':'')+n(e.points)+'</td><td class="r c-dim">'+n(e.count)+'</td></tr>'});
+  $('billTbl').innerHTML=bh+'</tbody>';
+  var hs=((D.history||{}).days)||{},ks=Object.keys(hs).sort().reverse();
+  var hh='<thead><tr><th>日期</th><th>账号</th><th class="r">余额</th><th class="r">消耗</th>'+
+    '<th class="r">新增</th><th class="r">调用</th><th class="r">失败</th><th>签到</th></tr></thead><tbody>';
+  if(!ks.length)hh+='<tr><td colspan="8" class="empty">暂无历史</td></tr>';
+  ks.forEach(function(k){
+    var r=hs[k],per=r.accounts||{},ids=Object.keys(per);
+    if(!ids.length){
+      hh+='<tr><td class="mono">'+esc(k)+'</td><td class="c-dim">合计</td><td class="r c-ok">'+n(r.balance)+
+        '</td><td class="r c-er">'+n(r.spend)+'</td><td class="r c-in">'+n(r.gain)+'</td><td class="r">'+n(r.gw_req)+
+        '</td><td class="r">'+n(r.gw_fail)+'</td><td>'+(r.checkin?'<span class="bdg ok">'+r.checkin+'</span>':'–')+'</td></tr>';
+      return}
+    ids.forEach(function(id,i){var a=per[id];
+      hh+='<tr>'+(i===0?'<td class="mono" rowspan="'+ids.length+'">'+esc(k)+'</td>':'')+
+        '<td>'+esc(a.name)+(a.enabled?'':' <span class="bdg off">禁</span>')+'</td>'+
+        '<td class="r c-ok">'+n(a.balance)+'</td><td class="r c-er">'+n(a.spend)+'</td>'+
+        '<td class="r c-in">'+n(a.gain)+'</td><td class="r">'+n(a.gw_req)+'</td>'+
+        '<td class="r '+(a.gw_fail?'c-wn':'c-dim')+'">'+n(a.gw_fail)+'</td>'+
+        '<td>'+(a.checkin?'<span class="bdg ok">✓</span>':'–')+'</td></tr>'});
+  });
+  $('histTbl').innerHTML=hh+'</tbody>';
+}
+
+/* ── 模型页 ── */
+function renderModels(){
+  var mds=(D.usage||{}).models||[];
+  $('mdHint').textContent=mds.length+' 个模型有调用';
+  var mh='<thead><tr><th>模型</th><th class="r">调用</th><th class="r">失败</th><th class="r">输入</th>'+
+    '<th class="r">输出</th><th class="r">均耗时</th><th class="r">首字</th></tr></thead><tbody>';
+  if(!mds.length)mh+='<tr><td colspan="7" class="empty">暂无调用记录</td></tr>';
+  var maxReq=Math.max.apply(null,mds.map(function(m){return m.req||0}).concat([1]));
+  mds.forEach(function(m){
+    var pct=(m.req||0)/maxReq*100;
+    var fr=m.req?(m.fail||0)/m.req*100:0;
+    var unalloc=String(m.name).indexOf('未分配')>=0;
+    mh+='<tr><td><span class="mono"'+(unalloc?' style="color:var(--tx3)"':'')+'>'+esc(m.name)+'</span> '+
+      (unalloc?'':mulPill(findMul(m.name)))+
+      '<div class="bar" style="width:88px;margin-top:4px"><i style="width:'+pct+'%'+
+      (fr>=50?';background:var(--er)':fr>0?';background:var(--wn)':'')+'"></i></div></td>'+
+      '<td class="r c-in"><b>'+n(m.req)+'</b></td>'+
+      '<td class="r '+(m.fail?'c-er':'c-dim')+'">'+n(m.fail)+
+      (m.fail?'<div style="font-size:9.5px;color:var(--tx3)">'+f1(fr)+'%</div>':'')+'</td>'+
+      '<td class="r">'+tk(m.in)+'</td><td class="r">'+tk(m.out)+'</td>'+
+      '<td class="r">'+ms(m.ms)+'</td><td class="r c-dim">'+ms(m.ttft)+'</td></tr>'});
+  $('mdTbl').innerHTML=mh+'</tbody>';
+  var cat=(D.models||{}).list||[];
+  $('catHint').textContent=cat.length+' 个可用';
+  var ch='<thead><tr><th>模型</th><th class="r">倍率</th><th class="r">能力</th><th class="r">上下文</th>'+
+    '<th>说明</th></tr></thead><tbody>';
+  cat.slice().sort(function(a,b){return (a.mul||0)-(b.mul||0)}).forEach(function(m){
+    ch+='<tr><td><span class="mono">'+esc(m.name)+'</span>'+
+      (m.default?' <span class="bdg in">默认</span>':'')+(m.think?' <span class="bdg">思考</span>':'')+'</td>'+
+      '<td class="r">'+mulPill(m.mul)+'</td><td class="r c-dim">'+(m.level||0)+'</td>'+
+      '<td class="r c-dim">'+tk(m.ctx)+'</td>'+
+      '<td class="c-dim" style="font-size:11px">'+esc(m.desc)+'</td></tr>'});
+  $('catTbl').innerHTML=ch+'</tbody>';
+}
+
+/* ── 日志页 ── */
+function renderLogs(){
+  var rc=(D.usage||{}).recent||[],as=D.accounts||[];
+  var fh='<div class="ft'+(recFilter==='all'?' on':'')+'" data-f="all">全部 '+rc.length+'</div>';
+  as.forEach(function(a){
+    var c=rc.filter(function(r){return r.acct_id===a.id}).length;
+    fh+='<div class="ft'+(recFilter===a.id?' on':'')+'" data-f="'+esc(a.id)+'">'+esc(a.name)+' '+c+'</div>'});
+  $('recFilters').innerHTML=fh;
+  Array.prototype.forEach.call($('recFilters').children,function(el){
+    el.onclick=function(){recFilter=this.getAttribute('data-f');renderLogs()}});
+  var failN=rc.filter(function(r){return r.status!==200}).length;
+  var sh='<div class="filters" style="margin-top:-4px">'+
+    '<div class="ft'+(recStatus==='all'?' on':'')+'" data-s="all">全部状态</div>'+
+    '<div class="ft'+(recStatus==='ok'?' on':'')+'" data-s="ok">仅成功 '+(rc.length-failN)+'</div>'+
+    '<div class="ft'+(recStatus==='fail'?' on':'')+'" data-s="fail">仅失败 '+failN+'</div></div>';
+  var sf=document.getElementById('recStatusFilters');
+  if(!sf){sf=document.createElement('div');sf.id='recStatusFilters';
+    $('recFilters').parentNode.insertBefore(sf,$('recFilters').nextSibling)}
+  sf.innerHTML=sh;
+  Array.prototype.forEach.call(sf.querySelectorAll('.ft'),function(el){
+    el.onclick=function(){recStatus=this.getAttribute('data-s');renderLogs()}});
+  var list=recFilter==='all'?rc:rc.filter(function(r){return r.acct_id===recFilter});
+  if(recStatus==='ok')list=list.filter(function(r){return r.status===200});
+  else if(recStatus==='fail')list=list.filter(function(r){return r.status!==200});
+  var rh='<thead><tr><th>时间</th><th>账号</th><th>模型</th><th class="r">状态</th>'+
+    '<th class="r">耗时</th><th class="r">入/出</th><th>备注</th></tr></thead><tbody>';
+  if(!list.length)rh+='<tr><td colspan="7" class="empty">暂无记录</td></tr>';
+  list.forEach(function(r){
+    var ok=r.status===200;
+    rh+='<tr><td class="mono c-dim">'+hhmmss(r.t)+'</td>'+
+      '<td style="font-size:11px">'+esc(acctName(r.acct_id))+'</td>'+
+      '<td><span class="mono">'+esc(r.model||r.req_model)+'</span></td>'+
+      '<td class="r"><span class="bdg '+(ok?'ok':'er')+'">'+esc(r.status)+'</span></td>'+
+      '<td class="r">'+ms(r.ms)+'</td><td class="r c-dim">'+tk(r.in)+'/'+tk(r.out)+'</td>'+
+      '<td class="c-dim" style="font-size:11px">'+esc(String(r.reason||'').slice(0,36))+'</td></tr>'});
+  $('recTbl').innerHTML=rh+'</tbody>';
+  var es=(D.usage||{}).errors||[];
+  if(es.length){$('errSec').style.display='';
+    var eh='<thead><tr><th>错误原因</th><th class="r">次数</th></tr></thead><tbody>';
+    es.forEach(function(e){eh+='<tr><td class="c-er" style="font-size:11px">'+esc(e.reason)+
+      '</td><td class="r"><b>'+n(e.count)+'</b></td></tr>'});
+    $('errTbl').innerHTML=eh+'</tbody>';
+  }else{$('errSec').style.display='none'}
+}
+
+/* ── Tab ── */
+function switchTab(p){
+  Array.prototype.forEach.call($('tabs').children,function(el){
+    el.classList.toggle('on',el.getAttribute('data-p')===p)});
+  ['ov','ac','us','md','lg'].forEach(function(k){
+    $('p-'+k).classList.toggle('on',k===p)});
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+Array.prototype.forEach.call($('tabs').children,function(el){
+  el.onclick=function(){switchTab(this.getAttribute('data-p'))}});
+
+/* ── 主渲染 ── */
+function render(){
+  if(!D)return;
+  var stale=D.stale_s;
+  $('stamp').innerHTML='<span class="live'+(stale>240?' old':'')+'"></span>'+
+    (D.updated||'').slice(5,16)+'<br>'+(stale!=null?(stale<240?'实时':ago(stale)):'');
+  renderHero();renderAlerts();renderKpis();renderAcctMini();renderBurn();
+  renderCharts();renderLimits();renderGuard();renderPush();renderBackoff();renderBalanceMonitor();renderAccts();renderUsage();renderModels();renderLogs();
+  var t=D.total||{};
+  var errCount=(t.alerts||[]).filter(function(a){return a.level==='error'}).length;
+  var acTab=$('tabs').querySelector('[data-p="ac"]');
+  var old=acTab.querySelector('.dot');if(old)old.remove();
+  if(errCount){var d=document.createElement('span');d.className='dot';acTab.appendChild(d)}
+  $('ftInfo').textContent='采集 '+(D.took_ms||0)+'ms · 间隔 '+(D.interval||180)+'s'+
+    (D.last_err?' · ⚠️ '+D.last_err:'');
+}
+function load(cb){
+  fetch('/console-api/data',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    D=j;render();if(cb)cb(true)}).catch(function(e){
+    $('alerts').innerHTML='<div class="alert error"><div class="ai">⛔</div><div>'+
+      '<div class="at">加载失败</div><div class="ad">'+esc(e.message)+'</div></div></div>';
+    if(cb)cb(false)});
+}
+$('btnRefresh').onclick=function(){
+  var b=this;b.innerHTML='<span class="spin">↻</span>';
+  fetch('/console-api/refresh',{method:'POST'}).then(function(){load(function(){b.innerHTML='↻'})})
+    .catch(function(){b.innerHTML='↻'})};
+$('btnAuto').onclick=function(){
+  auto=!auto;this.classList.toggle('on',auto);this.textContent=auto?'⏱':'⏸';
+  if(auto)timer=setInterval(load,180000);else clearInterval(timer)};
+load();timer=setInterval(load,180000);
+</script>
+</body>
+</html>

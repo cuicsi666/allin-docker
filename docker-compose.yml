@@ -1,0 +1,60 @@
+# ============================================================
+# All In 网关 · 一键部署
+#
+#   启动网关：        docker compose up -d
+#   启动网关+面板：   docker compose --profile console up -d
+#
+# 首次运行前：cp .env.example .env 并修改 ALLIN_ALLOWED_HOSTS
+# ============================================================
+
+services:
+  # ── 网关（核心，必跑）──
+  allin:
+    build: .
+    image: allin-gateway:latest
+    container_name: allin-gateway
+    restart: unless-stopped
+    # 只监听本机，公网入口交给 Nginx/Caddy 做 TLS 反代（见 docs/部署指南.md）
+    ports:
+      - "127.0.0.1:3425:3425"
+    volumes:
+      - ./data:/data            # 持久化：config.json、账号凭据、用量账本、管理凭据
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      ALLIN_ALLOWED_HOSTS: ${ALLIN_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      ALLIN_AUTH_KEY: ${ALLIN_AUTH_KEY:-}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ── 监控面板（可选，--profile console 启动）──
+  console:
+    build: ./panel
+    image: allin-console:latest
+    container_name: allin-console
+    profiles: ["console"]
+    restart: unless-stopped
+    depends_on:
+      - allin
+    ports:
+      - "127.0.0.1:7868:7868"
+    volumes:
+      - ./data:/gw:ro           # 只读挂载网关数据：读账号凭据 + 管理凭据
+      - ./panel/data:/app/data  # 面板自己的状态（历史快照、退避状态）
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      RCP_GW_BASE: "http://allin:3425"   # 通过 compose 网络访问网关
+      RCP_GW_CONFIG: "/gw/config.json"    # 网关配置（读账号）
+      RCP_GW_MGMT_FILE: "/gw/gateway-management-credential"  # 管理凭据（读文件，无需硬编码）
+      RCP_GW_KEY: ${ALLIN_AUTH_KEY:-}
+      RCP_USER: ${RCP_USER:-admin}
+      RCP_PASS: ${RCP_PASS:-}
+      RCP_BARK_KEY: ${RCP_BARK_KEY:-}
+      RCP_AUTH_SESSION: "1"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
