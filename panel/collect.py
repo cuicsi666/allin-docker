@@ -189,6 +189,7 @@ def fetch_quota(token=None, acct_id=None):
         'space_used': q.get('used_space_mb', 0),
         'space_total': q.get('total_space_mb', 0),
         'user_type': q.get('office_user_type'),
+        'daily_claim': q.get('daily_point_claim') or {},
     }
 
 
@@ -908,8 +909,9 @@ def collect_one(a):
     out = {k: v for k, v in a.items() if k != 'token'}
     out['balance'] = fetch_balance(tok, aid)
     out['user'] = fetch_user(tok, aid)
-    out['checkin'] = fetch_checkin(token=tok, acct_id=aid)
     out['quota'] = fetch_quota(tok, aid)
+    _dc = (out['quota'].get('daily_claim') or {})
+    out['checkin'] = {'ok': bool(out['quota'].get('ok')), 'granted': _dc.get('status') == 'claimed', 'status': _dc.get('status'), 'points': _dc.get('points')}
     out['bills'] = fetch_bills(token=tok, acct_id=aid)
     return out
 
