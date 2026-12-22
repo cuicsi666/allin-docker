@@ -1,0 +1,18 @@
+services:
+  raccoon-claim:
+    build: .
+    image: raccoon-claim:V2
+    container_name: raccoon-claim
+    restart: unless-stopped
+    volumes:
+      - /opt/allin/data:/gw:ro
+      - /opt/raccoon/.env:/app/.env:ro
+      - /opt/raccoon-claim/state:/app/state
+      - /opt/raccoon-claim/shots:/app/shots
+    environment:
+      CHECK_INTERVAL_MS: "1800000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
