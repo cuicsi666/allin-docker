@@ -235,29 +235,87 @@ public final class RaccoonAccountService {
         if(points>0)return out.put("outcome","done").put("verified",true).put("evidenceType","official_daily_grant").put("credit",points).put("message","官方账单已确认今日签到奖励，无需重复领取");
         return out.put("outcome","unknown").put("reasonCode",bills.complete?"no_today_record":"bill_window_incomplete").put("message","已核对最近 "+bills.items.size()+" 条账单，但暂未找到今天的签到奖励记录。"+(bills.complete?"可稍后查询，或到官方客户端查看。":"当前查询范围仍有限，请到官方客户端核对；不会重复领取。"));
     }
+    /**
+     * 官方每日领取状态（setting_info.daily_point_claim）是签到是否完成的权威证据。
+     * status=claimed 表示今天已经领过；claimable 表示还能领（需要验证码）。
+     * 之前只看账单，网页端领的积分账单可能不同步，会被误判成「需要验证码」。
+     */
+    private JSONObject readDailyClaim() {
+        try {
+            JSONObject settings = get("GET", "/api/web/office/v3/setting_info", true);
+            JSONObject d = settings == null ? null : settings.optJSONObject("daily_point_claim");
+            if (d == null) return null;
+            JSONObject out = new JSONObject();
+            out.put("enabled", Boolean.TRUE.equals(d.opt("enabled")));
+            out.put("status", d.optString("status", ""));
+            Long pts = integerPoints(d.opt("points"));
+            if (pts != null) out.put("points", pts);
+            return out;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    /** 用官方领取状态校准账单结论：已领取就直接算完成，可领取就提示需要验证码。 */
+    private static JSONObject applyDailyClaim(JSONObject result, JSONObject dailyClaim) {
+        if (result == null || dailyClaim == null) return result;
+        String status = dailyClaim.optString("status", "");
+        boolean enabled = dailyClaim.optBoolean("enabled", false);
+        result.put("dailyClaimStatus", status);
+        Long pts = dailyClaim.opt("points") instanceof Number ? Long.valueOf(((Number) dailyClaim.opt("points")).longValue()) : null;
+        if (enabled && "claimed".equals(status)) {
+            result.put("outcome", "done").put("verified", true)
+                  .put("evidenceType", "official_daily_claim").put("claimPossible", false);
+            if (pts != null && pts > 0) result.put("credit", pts);
+            result.put("message", "官方已确认今日积分已领取");
+            result.remove("reasonCode");
+            return result;
+        }
+        if (enabled && "claimable".equals(status)) {
+            result.put("outcome", "captcha").put("verified", false)
+                  .put("reasonCode", "official_daily_claim_required").put("claimPossible", true)
+                  .put("message", "今日积分尚未领取，需在网页版/客户端完成验证码领取（自动任务会处理）");
+            return result;
+        }
+        return result;
+    }
+
     /** A successful HTTP call or unchanged balance is never reward evidence. */
     public JSONObject checkIn(long nowMillis) throws IOException {
-        CheckinEvidence.prepare();CheckinEvidence.query();Bills before;
+        CheckinEvidence.prepare();CheckinEvidence.query();
+        // 官方领取状态优先：已领取就不必再看账单和发送任何领取请求
+        JSONObject earlyClaim = readDailyClaim();
+        if (earlyClaim != null && earlyClaim.optBoolean("enabled", false) && "claimed".equals(earlyClaim.optString("status", ""))) {
+            return applyDailyClaim(new JSONObject().put("phase", "status").put("claimPossible", false), earlyClaim)
+                    .put("outcome", "done").put("verified", true).put("reused", true);
+        }
+        Bills before;
         try{before=readBills();}catch(IOException error){return CheckinEvidence.failure(error);}
-        JSONObject known=billResult(before,nowMillis);
+        JSONObject known=applyDailyClaim(billResult(before,nowMillis), earlyClaim);
         if(known.optBoolean("verified")||!before.complete)return known;
         CheckinEvidence.claim();
-        JSONObject settings = get("GET", "/api/web/office/v3/setting_info", true);
-        JSONObject dailyClaim = settings.optJSONObject("daily_point_claim");
+        JSONObject dailyClaim = earlyClaim != null ? earlyClaim : readDailyClaim();
         if (dailyClaim != null && Boolean.TRUE.equals(dailyClaim.opt("enabled"))
                 && "claimable".equals(dailyClaim.optString("status"))) {
-            return known.put("outcome", "captcha").put("reasonCode", "official_daily_claim_required")
-                    .put("message", "请在今天 24:00 前到小浣熊官方客户端或网页版的「资源用量 → 积分明细」领取每日积分并完成验证，到账后可在这里查询状态。");
+            return applyDailyClaim(known, dailyClaim);
         }
         CheckinEvidence.confirm();
         Bills after;try{after=readBills();}catch(IOException error){return CheckinEvidence.failure(error);}
-        long added=after.today(nowMillis,before.items.keySet());JSONObject result=billResult(after,nowMillis).put("claimPossible",true);
+        long added=after.today(nowMillis,before.items.keySet());JSONObject result=applyDailyClaim(billResult(after,nowMillis).put("claimPossible",true), readDailyClaim());
         if(added>0)return result.put("outcome","claimed").put("verified",true).put("credit",added).put("message","官方新增账单已确认签到奖励到账");
         if(result.optBoolean("verified"))return result;
         return result.put("reasonCode","claim_not_confirmed").put("message","请求已完成，但账单还没有可核验的今日奖励。可稍后查询状态；今天不会重复领取。");
     }
     public JSONObject checkinStatus(long nowMillis) throws IOException {
-        CheckinEvidence.prepare();CheckinEvidence.query();return billResult(readBills(),nowMillis);
+        CheckinEvidence.prepare();CheckinEvidence.query();
+        JSONObject dailyClaim = readDailyClaim();
+        try {
+            return applyDailyClaim(billResult(readBills(),nowMillis), dailyClaim);
+        } catch(IOException error) {
+            // 账单读不到时，官方领取状态仍然可用
+            if (dailyClaim != null) return applyDailyClaim(CheckinEvidence.failure(error), dailyClaim);
+            throw error;
+        }
     }
     private static String key(JSONObject item) {
         String id=item.optString("bill_id", ""); if (id.isEmpty()) id=item.optString("biz_id", "");
